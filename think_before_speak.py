@@ -77,6 +77,17 @@ CUSTOM_CSS = """
         padding: 1rem 1.2rem;
         margin-bottom: 0.75rem;
     }
+    .reframe-hook {
+        font-style: italic;
+        color: #0F766E;
+        margin: 0.25rem 0 0.35rem 0;
+        font-size: 0.96rem;
+    }
+    .rtl-text {
+        direction: rtl;
+        text-align: right;
+        unicode-bidi: isolate;
+    }
     .meta-note {
         font-size: 0.82rem;
         color: #64748B;
@@ -112,9 +123,9 @@ st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 # Schemas
 # ---------------------------------------------------------------------------
 class WorldviewItem(BaseModel):
-    perspective: str = Field(..., description="Name of the school of thought or viewpoint")
-    core_logic: str = Field(..., description="Underlying reasoning supporting this viewpoint")
-    strength: str = Field(..., description="Key evidence or practical merit")
+    perspective: str = Field(..., description="Distinct intellectual point of view or lens")
+    core_logic: str = Field(..., description="Causal chain, incentives, and structural reasoning")
+    strength: str = Field(..., description="Strongest evidence, boundary condition, or merit")
 
 
 class WorldviewList(BaseModel):
@@ -122,9 +133,13 @@ class WorldviewList(BaseModel):
 
 
 class CriticalQuestionItem(BaseModel):
-    target_view: str = Field(..., description="Which viewpoint or assumption is being challenged")
-    question: str = Field(..., description="Sharp probing counter-question")
-    blind_spot: str = Field(..., description="Hidden flaw or alternative lens to inspect")
+    target_view: str = Field(..., description="Which viewpoint or premise is being reframed")
+    reframe_hook: str = Field(
+        ...,
+        description="Thoughtful opening like 'Don't you think this could also be read...' or 'کیا یہ زاویہ بھی زیرِ غور نہیں آنا چاہیے...'",
+    )
+    question: str = Field(..., description="Sharp, high-level probing question testing causal assumptions")
+    blind_spot: str = Field(..., description="Hidden premise, incentive distortion, or falsification test")
 
 
 class CriticalQuestionList(BaseModel):
@@ -139,6 +154,7 @@ class SynthesisResult(BaseModel):
 
 class PerspectiveReport(BaseModel):
     topic: str
+    language: str
     neutral_baseline: str
     worldviews: List[WorldviewItem]
     critical_questions: List[CriticalQuestionItem]
@@ -154,6 +170,15 @@ class PerspectiveReport(BaseModel):
 def _safe_slug(text: str) -> str:
     slug = re.sub(r"[^a-zA-Z0-9]+", "-", text.strip().lower()).strip("-")
     return slug[:48] or "think-before-speak-report"
+
+
+def _escape_pdf_text(text: str) -> str:
+    return (
+        (text or "")
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
 
 
 def _extract_json_block(raw: str) -> dict:
@@ -181,74 +206,135 @@ def _normalize_model_name(model: str) -> str:
     return cleaned or "gemini-3.5-flash-lite"
 
 
+def _lang_directive(language: str) -> str:
+    if language == "Urdu":
+        return (
+            "Write ALL output fields in natural, intellectually mature Urdu script (اردو). "
+            "Keep phrasing thoughtful and reflective rather than robotic or textbook-heavy."
+        )
+    return (
+        "Write ALL output fields in clear, sharp, intellectually mature English "
+        "with natural dialectical nuance."
+    )
+
+
 # ---------------------------------------------------------------------------
 # Multi-Agent Pipeline
 # ---------------------------------------------------------------------------
-def _run_demo_pipeline(topic: str, depth: str) -> PerspectiveReport:
+def _run_demo_pipeline(topic: str, depth: str, language: str) -> PerspectiveReport:
     clean_topic = topic.strip()
-    views = [
-        WorldviewItem(
-            perspective="Empirical & Systems Realists",
-            core_logic="Prioritizes measurable outcomes, incentives, second-order effects, and historical baselines over rhetoric.",
-            strength="Strongest at predicting operational bottlenecks and unintended consequences.",
-        ),
-        WorldviewItem(
-            perspective="Ethical & Human-Centered Advocates",
-            core_logic="Evaluates decisions by distribution of harm, fairness, autonomy, and long-term public trust.",
-            strength="Surfaces equity blind spots that pure efficiency metrics often ignore.",
-        ),
-        WorldviewItem(
-            perspective="Contrarian & Market/Evolutionary Skeptics",
-            core_logic="Assumes institutions adapt slowly and that rigid consensus fails under regime shifts or tail risks.",
-            strength="Useful for stress-testing fragile assumptions before committing capital.",
-        ),
-    ]
-    if depth == "Deep Audit":
-        views.append(
+    is_urdu = language == "Urdu"
+
+    if is_urdu:
+        views = [
             WorldviewItem(
-                perspective="Institutional & Governance Pragmatists",
-                core_logic="Focuses on enforceability, auditability, regulatory friction, and real-world compliance costs.",
-                strength="Bridges theoretical ideals with what teams can actually sustain.",
+                perspective="ساختی اور ترغیباتی زاویہ (Structural & Incentive Lens)",
+                core_logic="یہ نقطہ نظر الفاظ کے بجائے دیکھتا ہے کہ نظام میں اصل انعام اور سزا کس عمل پر ملتی ہے۔",
+                strength="طویل المدتی انحراف اور ادارہ جاتی دھوکے کو جلد پکڑ لیتا ہے۔",
+            ),
+            WorldviewItem(
+                perspective="معرفتی تشکیک (Epistemic Humility)",
+                core_logic="مانتا ہے کہ پیچیدہ مسائل میں اکثر ڈیٹا تاخیر سے آتا ہے اور ابتدائی یقین سب سے بڑا خطرہ ہوتا ہے۔",
+                strength="جلد بازی کے فیصلوں اور غلط قطعیت کو روکتا ہے۔",
+            ),
+            WorldviewItem(
+                perspective="تاریخی اور ارتقائی تناظر",
+                core_logic="مشابہ ادوار کا موازنہ کر کے دکھاتا ہے کہ نئے دباؤ پرانے اداروں کو کیسے توڑتے یا ڈھالتے ہیں۔",
+                strength="عارضی شور اور پائیدار تبدیلی میں فرق واضح کرتا ہے۔",
+            ),
+        ]
+        if depth == "Deep Audit":
+            views.append(
+                WorldviewItem(
+                    perspective="اخلاقی اور تقسیمِ بار کا زاویہ",
+                    core_logic="پوچھتا ہے کہ فائدہ کس کے حصے میں جاتا ہے اور ناکامی کی قیمت کون چکاتا ہے۔",
+                    strength="ظاہری اوسط کے پیچھے چھپی ناانصافی سامنے لاتا ہے۔",
+                )
             )
+        questions = [
+            CriticalQuestionItem(
+                target_view="بنیادی مفروضہ",
+                reframe_hook="کیا یہ زاویہ بھی زیرِ غور نہیں آنا چاہیے کہ ہم مسئلے کی تعریف ہی شاید بہت تنگ کر رہے ہیں؟",
+                question=f"'{clean_topic}' میں اگر محرکات بدل جائیں تو کون سا دعویٰ فوراً بے معنی ہو جائے گا؟",
+                blind_spot="عارضی اوسط کو ساختی سچ سمجھ لینا؛ کون سا نیا ثبوت اس رائے کو بدلے گا؟",
+            ),
+            CriticalQuestionItem(
+                target_view="ساختی اور ترغیباتی زاویہ",
+                reframe_hook="تمہیں نہیں لگتا اس چیز کو اس طرح بھی سوچا جا سکتا ہے کہ اصل رکاوٹ علم نہیں بلکہ نفاذ کی قیمت ہے؟",
+                question="جب لوگ ظاہری معیار کے مطابق خود کو ڈھال لیں تو دوسرے درجے کا نقصان کہاں ابھرے گا؟",
+                blind_spot="گڈہارٹ کے اثر کو نظر انداز کرنا۔",
+            ),
+        ]
+        baseline = (
+            f"'{clean_topic}' کے پیچھے اصل کشمکش محض درست اور غلط کی نہیں، بلکہ رفتار، "
+            "ذمہ داری اور غیر متوقع نتائج کے بوجھ کو بانٹنے کی ہے۔"
         )
-
-    questions = [
-        CriticalQuestionItem(
-            target_view="Neutral Baseline & Consensus",
-            question=f"Which premise in the standard framing of '{clean_topic}' remains true only if incentives stay unchanged?",
-            blind_spot="Conflating current averages with structural durability.",
-        ),
-        CriticalQuestionItem(
-            target_view="Empirical & Systems Realists",
-            question="What crucial qualitative factor cannot be captured by today's lagging KPIs?",
-            blind_spot="Goodhart's law—optimizing a proxy while degrading the real objective.",
-        ),
-        CriticalQuestionItem(
-            target_view="Ethical & Human-Centered Advocates",
-            question="Who absorbs the transition cost if the recommended path takes twice as long as projected?",
-            blind_spot="Asymmetric burden-sharing across stakeholders.",
-        ),
-    ]
-
-    synthesis_paragraph = (
-        f"Closest to truth on '{clean_topic}' is a conditional, evidence-gated position rather than a binary slogan: "
-        "its durable value depends on whether measurable gains outpace hidden transition costs under adversarial incentives. "
-        "Where data is verifiable, act incrementally with explicit falsification criteria; where values collide, separate "
-        "non-negotiable guardrails from reversible experiments so conclusions update as new evidence arrives."
-    )
+        synthesis = (
+            f"'{clean_topic}' پر سب سے پختہ نقطہ نظر مشروط اور شواہد پر مبنی ہے: "
+            "مضبوط اصولوں کے اندر قابلِ الٹ تجربات کیے جائیں اور پہلے سے طے کیا جائے کہ کون سا ثبوت اس موقف کو غلط ثابت کرے گا۔"
+        )
+        title = f"مشروط فکری خلاصہ: {clean_topic[:60]}"
+        note = "ڈیمو موڈ — لائیو تجزیے کے لیے Streamlit Secrets میں GEMINI_API_KEY شامل کریں۔"
+    else:
+        views = [
+            WorldviewItem(
+                perspective="Incentive & Second-Order Realists",
+                core_logic="Traces who is rewarded, who absorbs tail risk, and how actors game metrics over time.",
+                strength="Exposes structural failure modes that surface debates miss.",
+            ),
+            WorldviewItem(
+                perspective="Epistemic & Bayesian Skeptics",
+                core_logic="Treats high-conviction narratives as hypotheses until adversarial evidence survives.",
+                strength="Prevents premature consensus under incomplete information.",
+            ),
+            WorldviewItem(
+                perspective="Historical & Regime-Shift Lens",
+                core_logic="Compares current assumptions against prior transitions where baselines broke down.",
+                strength="Separates durable mechanics from cyclical noise.",
+            ),
+        ]
+        if depth == "Deep Audit":
+            views.append(
+                WorldviewItem(
+                    perspective="Distributional & Governance Lens",
+                    core_logic="Examines enforceability, compliance friction, and asymmetric burden-sharing.",
+                    strength="Grounds ideals in what institutions can actually sustain.",
+                )
+            )
+        questions = [
+            CriticalQuestionItem(
+                target_view="Neutral Baseline",
+                reframe_hook="Don't you think this could also be examined as a framing trap rather than a settled debate?",
+                question=f"Which hidden premise in '{clean_topic}' only holds if incentives stay frozen?",
+                blind_spot="Conflating short-term averages with structural durability; name the falsifying evidence.",
+            ),
+            CriticalQuestionItem(
+                target_view="Incentive & Second-Order Realists",
+                reframe_hook="Don't you think the sharper question is what happens once every actor optimizes for the rule?",
+                question="Where does the second-order distortion accumulate before lagging indicators show it?",
+                blind_spot="Goodhart dynamics and delayed feedback loops.",
+            ),
+        ]
+        baseline = (
+            f"Beneath '{clean_topic}' sits a deeper tension over incentives, time horizons, "
+            "and who bears error costs when models meet reality."
+        )
+        synthesis = (
+            f"The most intellectually honest view on '{clean_topic}' is conditional: separate non-negotiable "
+            "guardrails from reversible experiments, track second-order incentives, and state upfront what evidence would overturn it."
+        )
+        title = f"Dialectical Synthesis: {clean_topic[:65]}"
+        note = "Demo Mode — configure GEMINI_API_KEY in Streamlit Secrets for live runs."
 
     return PerspectiveReport(
         topic=clean_topic,
-        neutral_baseline=(
-            f"At a baseline level, '{clean_topic}' involves competing trade-offs between short-term performance, "
-            "long-term resilience, and stakeholder constraints. No single metric resolves the debate without defining "
-            "time horizon, scope, and risk tolerance."
-        ),
+        language=language,
+        neutral_baseline=baseline,
         worldviews=views,
         critical_questions=questions,
-        truth_synthesis_title=f"Conditional Synthesis: {clean_topic[:70]}",
-        truth_synthesis_paragraph=synthesis_paragraph,
-        confidence_note="Demo Mode — configure GEMINI_API_KEY in Streamlit Secrets for live runs.",
+        truth_synthesis_title=title,
+        truth_synthesis_paragraph=synthesis,
+        confidence_note=note,
         mode="Demo Mode",
     )
 
@@ -258,7 +344,7 @@ def _gemini_generate(client, model: str, system_instruction: str, prompt: str, s
 
     config_kwargs = {
         "system_instruction": system_instruction,
-        "temperature": 0.35,
+        "temperature": 0.55,
     }
     if schema_cls is not None:
         config_kwargs["response_mime_type"] = "application/json"
@@ -276,6 +362,7 @@ def run_multi_agent_pipeline(
     topic: str,
     model: str,
     depth: str,
+    language: str,
     allow_demo_fallback: bool = True,
 ) -> PerspectiveReport:
     clean_topic = topic.strip()
@@ -285,10 +372,11 @@ def run_multi_agent_pipeline(
     resolved_key = _get_gemini_api_key()
     if not resolved_key:
         if allow_demo_fallback:
-            return _run_demo_pipeline(clean_topic, depth)
+            return _run_demo_pipeline(clean_topic, depth, language)
         raise RuntimeError("GEMINI_API_KEY is missing in Streamlit Secrets.")
 
     active_model = _normalize_model_name(model)
+    lang_rule = _lang_directive(language)
 
     try:
         from google import genai
@@ -300,8 +388,8 @@ def run_multi_agent_pipeline(
             client=client,
             model=active_model,
             system_instruction=(
-                "You are the Neutral Baseline Agent. Provide a concise, factual, bias-free baseline answer "
-                "without taking sides or using loaded language."
+                "You are a sharp intellectual baseline analyst. Strip away slogans, expose the core "
+                "philosophical or structural tension, and state what is genuinely contested. " + lang_rule
             ),
             prompt=f"Topic/Question: {clean_topic}",
         )
@@ -310,8 +398,9 @@ def run_multi_agent_pipeline(
             client=client,
             model=active_model,
             system_instruction=(
-                f"You are the Worldview Mapper Agent. Identify {view_count} distinct global perspectives on the topic, "
-                "their underlying logic, and their strongest supporting evidence."
+                f"You are a high-level intellectual POV council. Surface {view_count} genuinely distinct, "
+                "non-obvious points of view (incentives, epistemology, historical trajectories, ethics). "
+                "Explain each causal mechanism and where it holds strongest. " + lang_rule
             ),
             prompt=f"Topic: {clean_topic}\nBaseline: {baseline_text}",
             schema_cls=WorldviewList,
@@ -323,13 +412,15 @@ def run_multi_agent_pipeline(
             client=client,
             model=active_model,
             system_instruction=(
-                "You are the Critical Inquiry Agent. Challenge the baseline and every mapped perspective with sharp "
-                "counter-questions, hidden assumptions, and alternative lenses."
+                "You are a master dialectical critic. Do not ask shallow checklist questions. "
+                "For each POV, craft a reflective reframe_hook ('Don't you think this could also be examined...' "
+                "or in Urdu 'کیا یہ زاویہ بھی زیرِ غور نہیں آنا چاہیے…'), a probing second-order question, "
+                "and a blind spot / falsification condition. " + lang_rule
             ),
             prompt=(
                 f"Topic: {clean_topic}\n"
                 f"Baseline: {baseline_text}\n"
-                f"Worldviews: {json.dumps([w.model_dump() for w in worldviews])}"
+                f"Points of View: {json.dumps([w.model_dump() for w in worldviews], ensure_ascii=False)}"
             ),
             schema_cls=CriticalQuestionList,
         )
@@ -340,14 +431,15 @@ def run_multi_agent_pipeline(
             client=client,
             model=active_model,
             system_instruction=(
-                "You are the Truth Synthesizer Agent. Weigh all perspectives, logic, and critical questions to produce "
-                "the single closest-to-truth, nuanced synthesis as ONE cohesive English paragraph plus a concise title."
+                "You are a Truth Synthesizer with PhD-level clarity. Weigh competing POVs and reframes to "
+                "articulate the most intellectually honest point of view closest to truth in one cohesive "
+                "paragraph plus a concise title, including boundary conditions and falsification triggers. " + lang_rule
             ),
             prompt=(
                 f"Topic: {clean_topic}\n"
                 f"Baseline: {baseline_text}\n"
-                f"Worldviews: {json.dumps([w.model_dump() for w in worldviews])}\n"
-                f"Critical Questions: {json.dumps([q.model_dump() for q in questions])}"
+                f"Points of View: {json.dumps([w.model_dump() for w in worldviews], ensure_ascii=False)}\n"
+                f"Critiques: {json.dumps([q.model_dump() for q in questions], ensure_ascii=False)}"
             ),
             schema_cls=SynthesisResult,
         )
@@ -355,6 +447,7 @@ def run_multi_agent_pipeline(
 
         return PerspectiveReport(
             topic=clean_topic,
+            language=language,
             neutral_baseline=baseline_text,
             worldviews=worldviews,
             critical_questions=questions,
@@ -365,7 +458,7 @@ def run_multi_agent_pipeline(
         )
     except Exception as exc:
         if allow_demo_fallback:
-            fallback = _run_demo_pipeline(clean_topic, depth)
+            fallback = _run_demo_pipeline(clean_topic, depth, language)
             fallback.confidence_note = f"Fallback Demo Mode ({type(exc).__name__}: {exc})"
             fallback.mode = "Fallback Demo"
             return fallback
@@ -425,17 +518,18 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
     story = [
         Paragraph("Think Before Speak — Truth Synthesizer Report", title_style),
         Paragraph(
-            f"Mode: {report.mode} | Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+            f"Language: {report.language} | Mode: {report.mode} | "
+            f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
             meta_style,
         ),
         HRFlowable(width="100%", thickness=1, color=colors.HexColor("#0F766E")),
         Spacer(1, 10),
-        Paragraph(f"Topic: {report.topic}", styles["Heading3"]),
-        Paragraph(report.truth_synthesis_title, sec_style),
+        Paragraph(f"Topic: {_escape_pdf_text(report.topic)}", styles["Heading3"]),
+        Paragraph(_escape_pdf_text(report.truth_synthesis_title), sec_style),
     ]
 
     synth_table = Table(
-        [[Paragraph(report.truth_synthesis_paragraph, body_style)]],
+        [[Paragraph(_escape_pdf_text(report.truth_synthesis_paragraph), body_style)]],
         colWidths=[7.06 * inch],
     )
     synth_table.setStyle(
@@ -452,17 +546,18 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
     )
     story.append(synth_table)
     story.append(Spacer(1, 8))
-    story.append(Paragraph(f"Note: {report.confidence_note}", meta_style))
+    story.append(Paragraph(f"Note: {_escape_pdf_text(report.confidence_note)}", meta_style))
 
     if include_full_debate:
         story.append(Paragraph("1. Neutral Baseline", sec_style))
-        story.append(Paragraph(report.neutral_baseline, body_style))
+        story.append(Paragraph(_escape_pdf_text(report.neutral_baseline), body_style))
 
-        story.append(Paragraph("2. Worldviews & Logic", sec_style))
+        story.append(Paragraph("2. Points of View", sec_style))
         for w in report.worldviews:
             story.append(
                 Paragraph(
-                    f"<b>{w.perspective}:</b> {w.core_logic} <i>({w.strength})</i>",
+                    f"<b>{_escape_pdf_text(w.perspective)}:</b> {_escape_pdf_text(w.core_logic)} "
+                    f"<i>({_escape_pdf_text(w.strength)})</i>",
                     body_style,
                 )
             )
@@ -471,7 +566,10 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
         for idx, q in enumerate(report.critical_questions, start=1):
             story.append(
                 Paragraph(
-                    f"<b>Q{idx} [{q.target_view}]:</b> {q.question} <i>(Blind spot: {q.blind_spot})</i>",
+                    f"<b>Q{idx} [{_escape_pdf_text(q.target_view)}]:</b> "
+                    f"<i>{_escape_pdf_text(q.reframe_hook)}</i> "
+                    f"{_escape_pdf_text(q.question)} "
+                    f"<i>(Blind spot: {_escape_pdf_text(q.blind_spot)})</i>",
                     body_style,
                 )
             )
@@ -485,6 +583,11 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.markdown("### Settings")
+    language = st.selectbox(
+        "Language",
+        options=["English", "Urdu"],
+        index=0,
+    )
     model_name = st.selectbox(
         "Model",
         options=["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-pro"],
@@ -503,7 +606,7 @@ st.markdown(
     """
     <div class="app-header">
         <h1 class="app-title">Think Before Speak</h1>
-        <p class="app-sub">4-agent dialectical synthesis with critical inquiry and PDF export.</p>
+        <p class="app-sub">Deep multi-agent POV synthesis with critical inquiry in English or Urdu.</p>
     </div>
     """,
     unsafe_allow_html=True,
@@ -524,12 +627,13 @@ with col_run:
     run_clicked = st.button("Run Analysis", type="primary", use_container_width=True)
 
 if run_clicked:
-    with st.spinner("Running 4-agent analysis..."):
+    with st.spinner("Running deep multi-agent analysis..."):
         try:
             report = run_multi_agent_pipeline(
                 topic=topic,
                 model=model_name,
                 depth=analysis_depth,
+                language=language,
                 allow_demo_fallback=True,
             )
             st.session_state["latest_report"] = report.model_dump()
@@ -541,6 +645,7 @@ if run_clicked:
 # ---------------------------------------------------------------------------
 if "latest_report" in st.session_state:
     report = PerspectiveReport(**st.session_state["latest_report"])
+    rtl_class = " rtl-text" if report.language == "Urdu" else ""
 
     with col_pdf:
         pdf_bytes = build_pdf_bytes(report, include_full_debate=True)
@@ -553,37 +658,40 @@ if "latest_report" in st.session_state:
         )
 
     c1, c2, c3 = st.columns(3)
-    c1.metric("Worldviews", len(report.worldviews))
+    c1.metric("POVs", len(report.worldviews))
     c2.metric("Critiques", len(report.critical_questions))
     c3.metric("Mode", report.mode)
 
     st.markdown(
         f"""
-        <div class="synthesis-card">
+        <div class="synthesis-card{rtl_class}">
             <div class="synthesis-label">Truth Synthesis</div>
             <h3 style="margin:0 0 0.45rem 0;color:#0F172A;">{report.truth_synthesis_title}</h3>
-            <p style="margin:0;line-height:1.65;color:#1E293B;">{report.truth_synthesis_paragraph}</p>
+            <p style="margin:0;line-height:1.75;color:#1E293B;">{report.truth_synthesis_paragraph}</p>
             <div class="meta-note">{report.confidence_note}</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    tab_base, tab_views, tab_critique, tab_json = st.tabs(
-        ["Baseline", "Worldviews", "Critical Questions", "JSON"]
+    tab_base, tab_views, tab_critique = st.tabs(
+        ["Baseline", "Points of View", "Critical Questions"]
     )
 
     with tab_base:
-        st.markdown(f'<div class="panel-card">{report.neutral_baseline}</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="panel-card{rtl_class}">{report.neutral_baseline}</div>',
+            unsafe_allow_html=True,
+        )
 
     with tab_views:
         for w in report.worldviews:
             st.markdown(
                 f"""
-                <div class="panel-card">
+                <div class="panel-card{rtl_class}">
                     <strong>{w.perspective}</strong>
                     <div style="margin-top:0.35rem;color:#334155;">{w.core_logic}</div>
-                    <div class="meta-note">Strength: {w.strength}</div>
+                    <div class="meta-note">{w.strength}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -593,17 +701,15 @@ if "latest_report" in st.session_state:
         for i, q in enumerate(report.critical_questions, start=1):
             st.markdown(
                 f"""
-                <div class="panel-card">
+                <div class="panel-card{rtl_class}">
                     <div class="meta-note" style="margin:0 0 0.2rem 0;">Q{i} · {q.target_view}</div>
+                    <div class="reframe-hook">{q.reframe_hook}</div>
                     <strong>{q.question}</strong>
-                    <div class="meta-note">Blind spot: {q.blind_spot}</div>
+                    <div class="meta-note">{q.blind_spot}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
-
-    with tab_json:
-        st.json(report.model_dump())
 
 # ---------------------------------------------------------------------------
 # Footer
