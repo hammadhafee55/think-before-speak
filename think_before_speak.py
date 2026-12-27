@@ -164,9 +164,7 @@ def _extract_json_block(raw: str) -> dict:
     return json.loads(cleaned)
 
 
-def _get_gemini_api_key(user_key: str) -> str:
-    if user_key and user_key.strip():
-        return user_key.strip()
+def _get_gemini_api_key() -> str:
     try:
         secret_key = st.secrets.get("GEMINI_API_KEY", "")
         if secret_key:
@@ -250,7 +248,7 @@ def _run_demo_pipeline(topic: str, depth: str) -> PerspectiveReport:
         critical_questions=questions,
         truth_synthesis_title=f"Conditional Synthesis: {clean_topic[:70]}",
         truth_synthesis_paragraph=synthesis_paragraph,
-        confidence_note="Demo Mode — add GEMINI_API_KEY in Secrets or sidebar for live runs.",
+        confidence_note="Demo Mode — configure GEMINI_API_KEY in Streamlit Secrets for live runs.",
         mode="Demo Mode",
     )
 
@@ -276,7 +274,6 @@ def _gemini_generate(client, model: str, system_instruction: str, prompt: str, s
 
 def run_multi_agent_pipeline(
     topic: str,
-    api_key: str,
     model: str,
     depth: str,
     allow_demo_fallback: bool = True,
@@ -285,11 +282,11 @@ def run_multi_agent_pipeline(
     if not clean_topic:
         raise ValueError("Please enter a topic or question first.")
 
-    resolved_key = _get_gemini_api_key(api_key)
+    resolved_key = _get_gemini_api_key()
     if not resolved_key:
         if allow_demo_fallback:
             return _run_demo_pipeline(clean_topic, depth)
-        raise RuntimeError("GEMINI_API_KEY is missing.")
+        raise RuntimeError("GEMINI_API_KEY is missing in Streamlit Secrets.")
 
     active_model = _normalize_model_name(model)
 
@@ -488,11 +485,6 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.markdown("### Settings")
-    api_key_input = st.text_input(
-        "Gemini API Key",
-        type="password",
-        placeholder="Uses Secrets if blank",
-    )
     model_name = st.selectbox(
         "Model",
         options=["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-pro"],
@@ -536,7 +528,6 @@ if run_clicked:
         try:
             report = run_multi_agent_pipeline(
                 topic=topic,
-                api_key=api_key_input,
                 model=model_name,
                 depth=analysis_depth,
                 allow_demo_fallback=True,
