@@ -21,10 +21,10 @@ from reportlab.platypus import (
 )
 
 # ---------------------------------------------------------------------------
-# Page Config & Styling
+# Page Config & Minimal Modern Styling
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Think Before Speak | Multi-Agent Truth Engine",
+    page_title="Think Before Speak",
     page_icon="⚖️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -32,91 +32,72 @@ st.set_page_config(
 
 CUSTOM_CSS = """
 <style>
-    .hero-card {
-        background: linear-gradient(135deg, #0F172A 0%, #134E4A 55%, #0F766E 100%);
-        color: #FFFFFF;
-        padding: 1.8rem 2rem;
-        border-radius: 18px;
-        margin-bottom: 1.2rem;
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+    .block-container {
+        max-width: 1120px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
     }
-    .hero-badge {
-        display: inline-block;
-        background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        padding: 0.25rem 0.7rem;
-        border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        margin-bottom: 0.7rem;
+    .app-header {
+        border-bottom: 1px solid #E2E8F0;
+        padding-bottom: 1.1rem;
+        margin-bottom: 1.5rem;
     }
-    .hero-title {
-        font-size: 2.05rem;
-        font-weight: 800;
-        margin: 0 0 0.45rem 0;
-        line-height: 1.15;
+    .app-title {
+        font-size: 1.9rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0F172A;
+        margin: 0;
     }
-    .hero-sub {
-        font-size: 1rem;
-        color: #E2E8F0;
-        margin: 0 0 0.9rem 0;
-        max-width: 780px;
+    .app-sub {
+        color: #475569;
+        font-size: 0.96rem;
+        margin: 0.35rem 0 0 0;
     }
-    .hero-credit {
-        font-size: 0.88rem;
-        color: #99F6E4;
-        font-weight: 600;
+    .synthesis-card {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-left: 4px solid #0F766E;
+        border-radius: 12px;
+        padding: 1.35rem 1.5rem;
+        margin: 1rem 0 1.25rem 0;
     }
-    .stage-card {
+    .synthesis-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #0F766E;
+        margin-bottom: 0.35rem;
+    }
+    .panel-card {
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-left: 5px solid #0F766E;
-        border-radius: 14px;
-        padding: 1.2rem 1.35rem;
-        margin-bottom: 0.9rem;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-    }
-    .synthesis-box {
-        background: linear-gradient(180deg, #F0FDFA 0%, #FFFFFF 100%);
-        border: 1.5px solid #14B8A6;
-        border-radius: 16px;
-        padding: 1.4rem 1.6rem;
-        margin: 0.8rem 0 1.2rem 0;
-        box-shadow: 0 8px 22px rgba(15, 118, 110, 0.08);
-    }
-    .view-pill {
-        background: #F8FAFC;
-        border: 1px solid #CBD5E1;
         border-radius: 12px;
-        padding: 0.95rem 1.1rem;
+        padding: 1rem 1.2rem;
         margin-bottom: 0.75rem;
     }
-    .q-item {
-        background: #FFFBEB;
-        border-left: 4px solid #D97706;
-        border-radius: 10px;
-        padding: 0.85rem 1.05rem;
-        margin-bottom: 0.65rem;
-        color: #1E293B;
+    .meta-note {
+        font-size: 0.82rem;
+        color: #64748B;
+        margin-top: 0.6rem;
     }
-    .footer-box {
-        margin-top: 2.2rem;
-        padding: 1.15rem 1.4rem;
-        border-radius: 14px;
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        text-align: center;
-        color: #334155;
-        font-size: 0.92rem;
+    .minimal-footer {
+        margin-top: 2.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #E2E8F0;
+        color: #64748B;
+        font-size: 0.85rem;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
     }
     div[data-testid="stDownloadButton"] > button {
-        width: 100%;
         background: #0F766E;
         color: #FFFFFF;
         border: none;
-        border-radius: 10px;
-        padding: 0.65rem 1rem;
+        border-radius: 8px;
         font-weight: 600;
     }
     div[data-testid="stDownloadButton"] > button:hover {
@@ -203,7 +184,7 @@ def _normalize_model_name(model: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Multi-Agent Pipeline (4 Core Agents + Gemini Backend)
+# Multi-Agent Pipeline
 # ---------------------------------------------------------------------------
 def _run_demo_pipeline(topic: str, depth: str) -> PerspectiveReport:
     clean_topic = topic.strip()
@@ -269,7 +250,7 @@ def _run_demo_pipeline(topic: str, depth: str) -> PerspectiveReport:
         critical_questions=questions,
         truth_synthesis_title=f"Conditional Synthesis: {clean_topic[:70]}",
         truth_synthesis_paragraph=synthesis_paragraph,
-        confidence_note="Demo Mode (no GEMINI_API_KEY supplied). Add a Gemini API key in the sidebar or Secrets for live runs.",
+        confidence_note="Demo Mode — add GEMINI_API_KEY in Secrets or sidebar for live runs.",
         mode="Demo Mode",
     )
 
@@ -298,7 +279,7 @@ def run_multi_agent_pipeline(
     api_key: str,
     model: str,
     depth: str,
-    allow_demo_fallback: bool,
+    allow_demo_fallback: bool = True,
 ) -> PerspectiveReport:
     clean_topic = topic.strip()
     if not clean_topic:
@@ -308,7 +289,7 @@ def run_multi_agent_pipeline(
     if not resolved_key:
         if allow_demo_fallback:
             return _run_demo_pipeline(clean_topic, depth)
-        raise RuntimeError("GEMINI_API_KEY is missing. Provide one in the sidebar or enable Demo Fallback.")
+        raise RuntimeError("GEMINI_API_KEY is missing.")
 
     active_model = _normalize_model_name(model)
 
@@ -382,7 +363,7 @@ def run_multi_agent_pipeline(
             critical_questions=questions,
             truth_synthesis_title=synth_data.get("truth_synthesis_title", f"Synthesis: {clean_topic[:60]}"),
             truth_synthesis_paragraph=synth_data.get("truth_synthesis_paragraph", baseline_text),
-            confidence_note=synth_data.get("confidence_note", f"Live Gemini Multi-Agent Run ({active_model})"),
+            confidence_note=synth_data.get("confidence_note", f"Live Gemini ({active_model})"),
             mode=f"Gemini ({active_model})",
         )
     except Exception as exc:
@@ -414,22 +395,22 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
     title_style = ParagraphStyle(
         "PFTitle",
         parent=styles["Heading1"],
-        fontSize=19,
-        leading=24,
+        fontSize=18,
+        leading=23,
         textColor=colors.HexColor("#0F172A"),
         spaceAfter=4,
     )
     meta_style = ParagraphStyle(
         "PFMeta",
         parent=styles["Normal"],
-        fontSize=9.5,
+        fontSize=9,
         textColor=colors.HexColor("#475569"),
         spaceAfter=12,
     )
     sec_style = ParagraphStyle(
         "PFSec",
         parent=styles["Heading2"],
-        fontSize=12.5,
+        fontSize=12,
         leading=16,
         textColor=colors.HexColor("#0F766E"),
         spaceBefore=12,
@@ -438,7 +419,7 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
     body_style = ParagraphStyle(
         "PFBody",
         parent=styles["Normal"],
-        fontSize=10.5,
+        fontSize=10.2,
         leading=15,
         textColor=colors.HexColor("#1E293B"),
         spaceAfter=8,
@@ -447,14 +428,13 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
     story = [
         Paragraph("Think Before Speak — Truth Synthesizer Report", title_style),
         Paragraph(
-            f"Created By Hammad Hafeez | Contact: hammaddaula05@gmail.com | "
             f"Mode: {report.mode} | Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
             meta_style,
         ),
-        HRFlowable(width="100%", thickness=1.2, color=colors.HexColor("#0F766E")),
+        HRFlowable(width="100%", thickness=1, color=colors.HexColor("#0F766E")),
         Spacer(1, 10),
         Paragraph(f"Topic: {report.topic}", styles["Heading3"]),
-        Paragraph(f"Synthesis Title: {report.truth_synthesis_title}", sec_style),
+        Paragraph(report.truth_synthesis_title, sec_style),
     ]
 
     synth_table = Table(
@@ -465,7 +445,7 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F0FDFA")),
-                ("BOX", (0, 0), (-1, -1), 1.2, colors.HexColor("#0F766E")),
+                ("BOX", (0, 0), (-1, -1), 1, colors.HexColor("#0F766E")),
                 ("LEFTPADDING", (0, 0), (-1, -1), 12),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 12),
                 ("TOPPADDING", (0, 0), (-1, -1), 10),
@@ -478,24 +458,23 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
     story.append(Paragraph(f"Note: {report.confidence_note}", meta_style))
 
     if include_full_debate:
-        story.append(Paragraph("1. Neutral Baseline Agent", sec_style))
+        story.append(Paragraph("1. Neutral Baseline", sec_style))
         story.append(Paragraph(report.neutral_baseline, body_style))
 
-        story.append(Paragraph("2. Worldview Mapper Agent", sec_style))
+        story.append(Paragraph("2. Worldviews & Logic", sec_style))
         for w in report.worldviews:
             story.append(
                 Paragraph(
-                    f"<b>{w.perspective}:</b> {w.core_logic} <i>(Strength: {w.strength})</i>",
+                    f"<b>{w.perspective}:</b> {w.core_logic} <i>({w.strength})</i>",
                     body_style,
                 )
             )
 
-        story.append(Paragraph("3. Critical Inquiry Agent", sec_style))
+        story.append(Paragraph("3. Critical Questions", sec_style))
         for idx, q in enumerate(report.critical_questions, start=1):
             story.append(
                 Paragraph(
-                    f"<b>Q{idx} [{q.target_view}]:</b> {q.question} "
-                    f"<i>(Blind spot: {q.blind_spot})</i>",
+                    f"<b>Q{idx} [{q.target_view}]:</b> {q.question} <i>(Blind spot: {q.blind_spot})</i>",
                     body_style,
                 )
             )
@@ -505,156 +484,115 @@ def build_pdf_bytes(report: PerspectiveReport, include_full_debate: bool = True)
 
 
 # ---------------------------------------------------------------------------
-# Sidebar Controls
+# Sidebar (Essential Controls Only)
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown("### ⚙️ Gemini Agent Configuration")
+    st.markdown("### Settings")
     api_key_input = st.text_input(
-        "Gemini API Key (optional)",
+        "Gemini API Key",
         type="password",
-        placeholder="AIza...",
-        help="Leave blank to run Demo Mode or use Streamlit Secrets (GEMINI_API_KEY).",
+        placeholder="Uses Secrets if blank",
     )
     model_name = st.selectbox(
-        "Gemini Model",
+        "Model",
         options=["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-pro"],
         index=0,
     )
     analysis_depth = st.radio(
-        "Pipeline Depth",
+        "Depth",
         options=["Standard (4 Agents)", "Deep Audit"],
         index=0,
     )
-    allow_demo_fallback = st.checkbox("Fallback to Demo Mode if API unavailable", value=True)
-    include_full_pdf = st.checkbox("Include full debate in PDF export", value=True)
-
-    st.divider()
-    st.markdown("**Author:** Hammad Hafeez")
-    st.markdown("**Contact:** hammaddaula05@gmail.com")
 
 # ---------------------------------------------------------------------------
-# Hero Banner
+# Header
 # ---------------------------------------------------------------------------
 st.markdown(
     """
-    <div class="hero-card">
-        <div class="hero-badge">GEMINI MULTI-AGENT DIALECTICAL ENGINE</div>
-        <div class="hero-title">Think Before Speak</div>
-        <div class="hero-sub">
-            Neutral baseline → Global worldviews &amp; logic → Critical counter-questions →
-            Closest-to-truth synthesis with instant PDF download.
-        </div>
-        <div class="hero-credit">Created By Hammad Hafeez &nbsp;|&nbsp; Contact: hammaddaula05@gmail.com</div>
+    <div class="app-header">
+        <h1 class="app-title">Think Before Speak</h1>
+        <p class="app-sub">4-agent dialectical synthesis with critical inquiry and PDF export.</p>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 # ---------------------------------------------------------------------------
-# Input Form
+# Input
 # ---------------------------------------------------------------------------
-sample_prompts = [
-    "Should governments regulate open-weight AI models strictly?",
-    "Is remote work better than hybrid for engineering teams?",
-    "Should universities prioritize practical portfolios over degrees?",
-]
+topic = st.text_area(
+    "Topic or question",
+    value=st.session_state.get("topic_draft", "Should governments regulate open-weight AI models strictly?"),
+    height=90,
+    placeholder="Enter a question to analyze...",
+)
 
-col_q, col_s = st.columns([3, 1.2])
-with col_q:
-    topic = st.text_area(
-        "Enter a topic or complex question",
-        value=st.session_state.get("topic_draft", sample_prompts[0]),
-        height=92,
-        placeholder="Ask any controversial, strategic, or philosophical question...",
-    )
-with col_s:
-    st.markdown("**Quick Presets**")
-    for i, sample in enumerate(sample_prompts):
-        if st.button(f"Preset {i + 1}", key=f"preset_{i}", use_container_width=True):
-            st.session_state["topic_draft"] = sample
-            st.rerun()
-
-run_clicked = st.button("🚀 Run Multi-Agent Council", type="primary", use_container_width=True)
+col_run, col_pdf = st.columns([3, 1])
+with col_run:
+    run_clicked = st.button("Run Analysis", type="primary", use_container_width=True)
 
 if run_clicked:
-    with st.status("Orchestrating 4 Gemini agents...", expanded=True) as status:
-        st.write("1/4 Running Neutral Baseline Agent...")
-        st.write("2/4 Mapping global worldviews & underlying logic...")
-        st.write("3/4 Generating critical counter-questions...")
-        st.write("4/4 Synthesizing closest-to-truth paragraph...")
+    with st.spinner("Running 4-agent analysis..."):
         try:
             report = run_multi_agent_pipeline(
                 topic=topic,
                 api_key=api_key_input,
                 model=model_name,
                 depth=analysis_depth,
-                allow_demo_fallback=allow_demo_fallback,
+                allow_demo_fallback=True,
             )
             st.session_state["latest_report"] = report.model_dump()
-            status.update(label="Pipeline complete!", state="complete", expanded=False)
         except Exception as err:
-            status.update(label="Pipeline failed", state="error", expanded=True)
             st.error(str(err))
 
 # ---------------------------------------------------------------------------
-# Render Output & PDF Download
+# Output
 # ---------------------------------------------------------------------------
 if "latest_report" in st.session_state:
     report = PerspectiveReport(**st.session_state["latest_report"])
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Agents", "4 Core")
-    m2.metric("Worldviews", str(len(report.worldviews)))
-    m3.metric("Critiques", str(len(report.critical_questions)))
-    m4.metric("Mode", report.mode)
+    with col_pdf:
+        pdf_bytes = build_pdf_bytes(report, include_full_debate=True)
+        st.download_button(
+            label="Export PDF",
+            data=pdf_bytes,
+            file_name=f"{_safe_slug(report.topic)}-synthesis.pdf",
+            mime="application/pdf",
+            use_container_width=True,
+        )
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Worldviews", len(report.worldviews))
+    c2.metric("Critiques", len(report.critical_questions))
+    c3.metric("Mode", report.mode)
 
     st.markdown(
         f"""
-        <div class="synthesis-box">
-            <div style="font-size:0.8rem;font-weight:700;color:#0F766E;text-transform:uppercase;letter-spacing:0.05em;">
-                Truth Synthesizer Agent — Final Output
-            </div>
-            <h3 style="margin:0.35rem 0 0.55rem 0;color:#0F172A;">{report.truth_synthesis_title}</h3>
-            <p style="font-size:1.05rem;line-height:1.68;color:#0F172A;margin:0 0 0.65rem 0;">
-                {report.truth_synthesis_paragraph}
-            </p>
-            <div style="font-size:0.84rem;color:#475569;">{report.confidence_note}</div>
+        <div class="synthesis-card">
+            <div class="synthesis-label">Truth Synthesis</div>
+            <h3 style="margin:0 0 0.45rem 0;color:#0F172A;">{report.truth_synthesis_title}</h3>
+            <p style="margin:0;line-height:1.65;color:#1E293B;">{report.truth_synthesis_paragraph}</p>
+            <div class="meta-note">{report.confidence_note}</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    pdf_bytes = build_pdf_bytes(report, include_full_debate=include_full_pdf)
-    st.download_button(
-        label="📄 Download Truth Synthesizer Answer as PDF",
-        data=pdf_bytes,
-        file_name=f"{_safe_slug(report.topic)}-truth-synthesis.pdf",
-        mime="application/pdf",
+    tab_base, tab_views, tab_critique, tab_json = st.tabs(
+        ["Baseline", "Worldviews", "Critical Questions", "JSON"]
     )
 
-    tab_synth, tab_views, tab_critique, tab_json = st.tabs(
-        [
-            "Neutral Baseline",
-            "Worldviews & Logic",
-            "Critical Questions",
-            "Raw JSON Handoff",
-        ]
-    )
-
-    with tab_synth:
-        st.markdown(
-            f'<div class="stage-card"><strong>Baseline Answer:</strong><br/>{report.neutral_baseline}</div>',
-            unsafe_allow_html=True,
-        )
+    with tab_base:
+        st.markdown(f'<div class="panel-card">{report.neutral_baseline}</div>', unsafe_allow_html=True)
 
     with tab_views:
         for w in report.worldviews:
             st.markdown(
                 f"""
-                <div class="view-pill">
-                    <div style="font-weight:700;color:#0F172A;">{w.perspective}</div>
-                    <div style="margin-top:0.3rem;color:#334155;"><strong>Logic:</strong> {w.core_logic}</div>
-                    <div style="margin-top:0.2rem;color:#0F766E;"><strong>Strength:</strong> {w.strength}</div>
+                <div class="panel-card">
+                    <strong>{w.perspective}</strong>
+                    <div style="margin-top:0.35rem;color:#334155;">{w.core_logic}</div>
+                    <div class="meta-note">Strength: {w.strength}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -664,10 +602,10 @@ if "latest_report" in st.session_state:
         for i, q in enumerate(report.critical_questions, start=1):
             st.markdown(
                 f"""
-                <div class="q-item">
-                    <div style="font-size:0.8rem;font-weight:700;color:#92400E;">Q{i} • Target: {q.target_view}</div>
-                    <div style="font-weight:600;margin:0.25rem 0;">{q.question}</div>
-                    <div style="font-size:0.9rem;color:#475569;"><strong>Blind spot:</strong> {q.blind_spot}</div>
+                <div class="panel-card">
+                    <div class="meta-note" style="margin:0 0 0.2rem 0;">Q{i} · {q.target_view}</div>
+                    <strong>{q.question}</strong>
+                    <div class="meta-note">Blind spot: {q.blind_spot}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -677,13 +615,13 @@ if "latest_report" in st.session_state:
         st.json(report.model_dump())
 
 # ---------------------------------------------------------------------------
-# Footer Credit
+# Footer
 # ---------------------------------------------------------------------------
 st.markdown(
     """
-    <div class="footer-box">
-        <strong>Created By Hammad Hafeez</strong> &nbsp;|&nbsp;
-        Contact: <a href="mailto:hammaddaula05@gmail.com">hammaddaula05@gmail.com</a>
+    <div class="minimal-footer">
+        <span>Hammad Hafeez</span>
+        <a href="mailto:hammaddaula05@gmail.com">hammaddaula05@gmail.com</a>
     </div>
     """,
     unsafe_allow_html=True,
