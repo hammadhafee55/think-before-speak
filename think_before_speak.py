@@ -195,6 +195,13 @@ def _get_gemini_api_key(user_key: str) -> str:
     return os.getenv("GEMINI_API_KEY", "").strip()
 
 
+def _normalize_model_name(model: str) -> str:
+    cleaned = (model or "").strip()
+    if cleaned.startswith("models/"):
+        cleaned = cleaned.split("/", 1)[1]
+    return cleaned or "gemini-3.5-flash-lite"
+
+
 # ---------------------------------------------------------------------------
 # Multi-Agent Pipeline (4 Core Agents + Gemini Backend)
 # ---------------------------------------------------------------------------
@@ -303,6 +310,8 @@ def run_multi_agent_pipeline(
             return _run_demo_pipeline(clean_topic, depth)
         raise RuntimeError("GEMINI_API_KEY is missing. Provide one in the sidebar or enable Demo Fallback.")
 
+    active_model = _normalize_model_name(model)
+
     try:
         from google import genai
 
@@ -311,7 +320,7 @@ def run_multi_agent_pipeline(
 
         baseline_text = _gemini_generate(
             client=client,
-            model=model,
+            model=active_model,
             system_instruction=(
                 "You are the Neutral Baseline Agent. Provide a concise, factual, bias-free baseline answer "
                 "without taking sides or using loaded language."
@@ -321,7 +330,7 @@ def run_multi_agent_pipeline(
 
         mapper_raw = _gemini_generate(
             client=client,
-            model=model,
+            model=active_model,
             system_instruction=(
                 f"You are the Worldview Mapper Agent. Identify {view_count} distinct global perspectives on the topic, "
                 "their underlying logic, and their strongest supporting evidence."
@@ -334,7 +343,7 @@ def run_multi_agent_pipeline(
 
         critic_raw = _gemini_generate(
             client=client,
-            model=model,
+            model=active_model,
             system_instruction=(
                 "You are the Critical Inquiry Agent. Challenge the baseline and every mapped perspective with sharp "
                 "counter-questions, hidden assumptions, and alternative lenses."
@@ -351,7 +360,7 @@ def run_multi_agent_pipeline(
 
         synth_raw = _gemini_generate(
             client=client,
-            model=model,
+            model=active_model,
             system_instruction=(
                 "You are the Truth Synthesizer Agent. Weigh all perspectives, logic, and critical questions to produce "
                 "the single closest-to-truth, nuanced synthesis as ONE cohesive English paragraph plus a concise title."
@@ -373,8 +382,8 @@ def run_multi_agent_pipeline(
             critical_questions=questions,
             truth_synthesis_title=synth_data.get("truth_synthesis_title", f"Synthesis: {clean_topic[:60]}"),
             truth_synthesis_paragraph=synth_data.get("truth_synthesis_paragraph", baseline_text),
-            confidence_note=synth_data.get("confidence_note", f"Live Gemini Multi-Agent Run ({model})"),
-            mode=f"Gemini ({model})",
+            confidence_note=synth_data.get("confidence_note", f"Live Gemini Multi-Agent Run ({active_model})"),
+            mode=f"Gemini ({active_model})",
         )
     except Exception as exc:
         if allow_demo_fallback:
@@ -508,7 +517,7 @@ with st.sidebar:
     )
     model_name = st.selectbox(
         "Gemini Model",
-        options=["gemini-2.5-flash", "gemini-2.5-pro"],
+        options=["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-pro"],
         index=0,
     )
     analysis_depth = st.radio(
